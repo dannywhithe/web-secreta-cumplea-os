@@ -991,7 +991,7 @@
             </div>
             <div class="hero-image">
                 <a href="https://amzn.eu/d/03fPerZf" target="_blank" rel="noopener noreferrer" class="hero-img-link">
-                    <img src="1000106622.jpeg" alt="Línea de cal - Daniel García Marcos">
+                    <img src="./1000106622.jpeg" alt="Línea de cal - Daniel García Marcos">
                 </a>
             </div>
         </section>
@@ -1006,7 +1006,7 @@
                 </div>
                 <div class="book-image-wrapper">
                     <a href="https://www.amazon.es/Reflejos-Rotos-Daniel-G%C3%A1rcia-Marcos/dp/B0FJ2C2VRQ?__mk_es_ES=%C5%85%C5%81%C5%95%C5%91&crid=1U4L3FONRPR2&dib=eyJ2IjoiMSJ9.7N3-8khSkZHLXjaOkGXgc7LS6u_u4Lmxudk-IxAEqzrPZ0HQpoL2AeGiEb2B0ZYBigxabaFHduo2K1UtxUAt3c6cHvF0iD3xLw3WeiZr1xFQ3rJgZCshIydrXmgyRLB2nns7MTs6WDL9sxdlXAJy97BKBvr2QnQS6S5kbPr8aYzya7ZyDwcZwe-BIJ2mzZHnlAz2lKh-w3U3alGGHLBDlZlht50o4cw6wZp1x40E5_AOPpCHVUR5L_YEf7TItiyXRCcwkzvXR6IHXb-1XEzWDqveIY80zJY8T5ky2lJy5_4.YzfPis4GpPqqk41qIpkWpM6GcOFomsFJW-idalTAtWk&dib_tag=se&keywords=reflejos+rotos&qid=1792867885&sprefix=reflejos+rotos%2Caps%2C229&sr=8-1" target="_blank" rel="noopener noreferrer" class="book-link">
-                        <img src="reflejos-rotos.jpeg" alt="Comprar Reflejos Rotos en Amazon">
+                        <img src="./reflejos-rotos.jpeg" alt="Comprar Reflejos Rotos en Amazon">
                     </a>
                 </div>
             </div>
@@ -1212,10 +1212,50 @@
                 "lightboxCloseBottomBtn",
             );
 
+            // Busca las imágenes tanto junto a index.html como dentro de Imagenes/.
+            // GitHub Pages distingue mayúsculas y minúsculas en los nombres.
+            function configurarImagen(img, rutaOriginal) {
+                if (!img || !rutaOriginal) return;
+
+                const archivo = rutaOriginal.split("/").pop();
+                const rutas = [
+                    rutaOriginal,
+                    `./Imagenes/${archivo}`,
+                    `./imagenes/${archivo}`,
+                ];
+                let intento = 0;
+
+                img.onerror = function () {
+                    intento++;
+                    if (intento < rutas.length) {
+                        img.src = rutas[intento];
+                    }
+                };
+
+                img.onload = function () {
+                    const enlaceDescarga = img
+                        .closest(".archive-entry-card, .ig-style-post")
+                        ?.querySelector("a[download]");
+                    if (enlaceDescarga) enlaceDescarga.href = img.src;
+
+                    if (img === lightboxImg) {
+                        lightboxDownloadBtn.href = img.src;
+                    }
+                };
+
+                img.src = rutas[0];
+            }
+
+            // Aplica también a las imágenes fijas de portada y del libro.
+            document.querySelectorAll("img[src]").forEach((img) => {
+                const ruta = img.getAttribute("src");
+                if (ruta) configurarImagen(img, ruta);
+            });
+
             function openPoemModal({ titulo, fecha, imagen, nombreDescarga }) {
                 lightboxTitle.textContent = titulo;
                 lightboxDate.textContent = fecha;
-                lightboxImg.src = imagen;
+                configurarImagen(lightboxImg, imagen);
                 lightboxImg.alt = titulo;
                 lightboxDownloadBtn.href = imagen;
                 lightboxDownloadBtn.download = nombreDescarga || imagen;
@@ -1242,10 +1282,50 @@
             // Enlace de Formspree conectado para recibir Me gusta y comentarios en tu correo
             const FORMSPREE_ENDPOINT = "https://formspree.io/f/mwlojkdw";
 
-            let galleryOrderCounter = 0;
+            // ==========================================
+            // GALERÍA COMPLETA Y PUBLICACIONES DIARIAS
+            // ==========================================
 
+            const FECHA_INICIO_RETO = "2026-11-30";
+
+            let galleryOrderCounter = 0;
+            let dailyPostCounter = 0;
+
+            // Devuelve la fecha local del visitante como YYYY-MM-DD.
+            function obtenerFechaActual() {
+                const ahora = new Date();
+                const anio = ahora.getFullYear();
+                const mes = String(ahora.getMonth() + 1).padStart(2, "0");
+                const dia = String(ahora.getDate()).padStart(2, "0");
+                return `${anio}-${mes}-${dia}`;
+            }
+
+            // Calcula el día del reto según la fecha del calendario.
+            // 30/11/2026 = Día 1; 01/12/2026 = Día 2, etc.
+            function calcularNumeroDia(fecha) {
+                const [anio, mes, dia] = fecha.split("-").map(Number);
+                const [anioInicio, mesInicio, diaInicio] =
+                    FECHA_INICIO_RETO.split("-").map(Number);
+
+                const fechaPublicacion = Date.UTC(anio, mes - 1, dia);
+                const fechaInicio = Date.UTC(anioInicio, mesInicio - 1, diaInicio);
+
+                return Math.floor((fechaPublicacion - fechaInicio) / 86400000) + 1;
+            }
+
+            function formatearFecha(fecha) {
+                const [anio, mes, dia] = fecha.split("-");
+                return `${dia}/${mes}`;
+            }
+
+            function formatearFechaCompleta(fecha) {
+                const [anio, mes, dia] = fecha.split("-");
+                return `${dia}/${mes}/${anio}`;
+            }
+
+            // Añade un poema a la galería completa.
             function addPoemToGallery({ fecha, imagen, titulo, nombreDescarga }) {
-                galleryOrderCounter += 1;
+                galleryOrderCounter++;
                 const orden = galleryOrderCounter;
 
                 const archivoGrid = document.getElementById("archivoGrid");
@@ -1253,74 +1333,91 @@
                 entry.className = "archive-entry-card";
 
                 entry.innerHTML = `
-                <div>
-                    <div class="archive-entry-meta">
-                        <span>#${String(orden).padStart(2, "0")}</span>
-                        <span>${fecha}</span>
+                    <div>
+                        <div class="archive-entry-meta">
+                            <span>#${String(orden).padStart(2, "0")}</span>
+                            <span>${fecha}</span>
+                        </div>
+                        <div class="archive-entry-title">${titulo}</div>
                     </div>
-                    <div class="archive-entry-title">${titulo}</div>
-                </div>
-                <img src="${imagen}" alt="${titulo}" class="archive-entry-thumb">
-                <div class="archive-entry-actions">
-                    <button type="button" class="archive-mini-btn view-full-btn">Ver poema</button>
-                    <a href="${imagen}" download="${nombreDescarga || imagen}" class="archive-mini-btn">Guardar</a>
-                </div>
-            `;
+                    <img src="${imagen}" alt="${titulo}" class="archive-entry-thumb">
+                    <div class="archive-entry-actions">
+                        <button type="button" class="archive-mini-btn view-full-btn">Ver poema</button>
+                        <a href="${imagen}" download="${nombreDescarga || imagen}" class="archive-mini-btn">Guardar</a>
+                    </div>
+                `;
 
                 const viewBtn = entry.querySelector(".view-full-btn");
                 const thumbImg = entry.querySelector(".archive-entry-thumb");
+                configurarImagen(thumbImg, imagen);
                 const openHandler = () =>
                     openPoemModal({ titulo, fecha, imagen, nombreDescarga });
 
                 viewBtn.addEventListener("click", openHandler);
                 thumbImg.addEventListener("click", openHandler);
-
                 archivoGrid.appendChild(entry);
             }
-            let dailyPostCounter = 1;
 
+            // Registra cada publicación en la galería y, si es de hoy,
+            // también la muestra en "El día a día".
             function addDailyPost({ fecha, titulo, imagen }) {
-                dailyPostCounter++;
+                const numeroDia = calcularNumeroDia(fecha);
+                const fechaGaleria = `${formatearFecha(fecha)} · Día ${numeroDia}`;
+                const fechaDiaria = formatearFechaCompleta(fecha);
+                const extension = imagen.split(".").pop();
+                const nombreDescarga = `Dia ${numeroDia} - ${titulo} - DGM.${extension}`;
 
-                const numero = dailyPostCounter;
-
-                const nombreDescarga = `Dia ${numero} - ${titulo} - DGM.jpeg`;
-
-                createDailyPost({
-                    fecha: `${fecha} · Día ${numero}`,
+                // Todos los poemas diarios se conservan en la galería.
+                addPoemToGallery({
+                    fecha: fechaGaleria,
                     imagen,
                     titulo,
                     nombreDescarga,
                 });
+
+                // Solo aparecen en el feed los poemas de la fecha actual.
+                // No se vacía el feed: así pueden aparecer 1, 2, 3 o más.
+                if (fecha === obtenerFechaActual()) {
+                    createDailyPost({
+                        fecha: fechaDiaria,
+                        imagen,
+                        titulo,
+                        nombreDescarga,
+                    });
+                }
             }
 
+            // Crea una tarjeta en la sección "El día a día".
             function createDailyPost({ fecha, imagen, titulo, nombreDescarga }) {
-                const postId = `diario-poema-${galleryOrderCounter + 1}`;
+                dailyPostCounter++;
+
+                const postId = `diario-poema-${dailyPostCounter}`;
                 const feed = document.getElementById("crimsonFeed");
                 const article = document.createElement("article");
                 article.className = "ig-style-post";
                 article.id = postId;
 
                 article.innerHTML = `
-                <div class="ig-post-top">
-                    <span>${titulo}</span>
-                    <span class="ig-post-date">${fecha}</span>
-                </div>
-                <div class="ig-post-image">
-                    <img src="${imagen}" alt="${titulo}">
-                </div>
-                <div class="ig-post-actions">
-                    <button type="button" class="like-btn">♥ Me gusta</button>
-                    <a href="${imagen}" download="${nombreDescarga || imagen}" class="save-poem-link">Guardar</a>
-                </div>
-                <form class="ig-comment-form">
-                    <input type="text" class="ig-comment-input" placeholder="Escríbele algo..." required>
-                    <button type="submit" class="ig-comment-send">Enviar</button>
-                </form>
-                <div class="ig-feedback-msg"></div>
-            `;
+                    <div class="ig-post-top">
+                        <span>${titulo}</span>
+                        <span class="ig-post-date">${fecha}</span>
+                    </div>
+                    <div class="ig-post-image">
+                        <img src="${imagen}" alt="${titulo}">
+                    </div>
+                    <div class="ig-post-actions">
+                        <button type="button" class="like-btn">♥ Me gusta</button>
+                        <a href="${imagen}" download="${nombreDescarga || imagen}" class="save-poem-link">Guardar</a>
+                    </div>
+                    <form class="ig-comment-form">
+                        <input type="text" class="ig-comment-input" placeholder="Escríbele algo..." required>
+                        <button type="submit" class="ig-comment-send">Enviar</button>
+                    </form>
+                    <div class="ig-feedback-msg"></div>
+                `;
 
                 const postImg = article.querySelector(".ig-post-image img");
+                configurarImagen(postImg, imagen);
                 postImg.addEventListener("click", () =>
                     openPoemModal({ titulo, fecha, imagen, nombreDescarga }),
                 );
@@ -1373,6 +1470,7 @@
                                     mensaje,
                                 }),
                             });
+
                             feedback.textContent = res.ok
                                 ? "Enviado."
                                 : "No se pudo enviar ahora mismo.";
@@ -1382,18 +1480,13 @@
                     } else {
                         feedback.textContent = "Enlace de envío no configurado.";
                     }
+
                     input.value = "";
                 });
 
+                // Solo añade la tarjeta al feed. La galería ya se actualizó
+                // antes, desde addDailyPost, para evitar duplicados.
                 feed.appendChild(article);
-
-                // Añade este poema diario a la galería de arriba en orden
-                addPoemToGallery({
-                    fecha,
-                    imagen,
-                    titulo,
-                    nombreDescarga,
-                });
             }
 
             // 1. REGISTRA EN LA GALERÍA LOS 3 POEMAS INICIALES
@@ -1434,25 +1527,40 @@
                 imagen: "poema5.jpeg",
                 titulo: "Tus ojos, tus labios, tu pelo",
                 nombreDescarga: "Tus ojos, tus labios, tu pelo - DGM.jpeg",
-            });  
-            
+            });
+
             // 2. POEMAS DIARIOS DE HOY (27/11) · Se muestran uno al lado del otro y se suman en orden a la galería de arriba
             // DAILY POSTS
 
             addDailyPost({
-                fecha: "30/11",
+                fecha: "2026-11-30",
                 titulo: "La sed de tu memoria",
                 imagen: "poema4.jpeg",
             });
-             addDailyPost({
-                fecha: "30/11",
+
+            addDailyPost({
+                fecha: "2026-11-30",
                 titulo: "Olivar blanco",
                 imagen: "poema8.jpeg",
             });
 
-            // PRÓXIMOS DÍAS: añade aquí nuevas publicaciones
+            // Novena imagen disponible en el archivo.
+            // Puedes cambiar "Poema 9" por su título real cuando quieras.
+            
 
-            // PRÓXIMOS DÍAS: añade aquí debajo nuevas llamadas a createDailyPost(...)
+            // PARA AÑADIR NUEVOS POEMAS:
+            // Copia una llamada por cada poema y utiliza la fecha YYYY-MM-DD.
+            // Ejemplo para el 1 de diciembre de 2026:
+            addDailyPost({
+                fecha: "2026-12-01",
+                titulo: "Porque te escribo",
+                imagen: "poema9.jpeg",
+            });
+            //
+            // Si publicas tres poemas ese día, añade tres llamadas con
+            // la misma fecha y cada uno tendrá su propia tarjeta en el feed.
+            // Todos los poemas, sean de hoy o de días anteriores, quedarán
+            // guardados en la galería completa.
         </script>
 
     </body>
